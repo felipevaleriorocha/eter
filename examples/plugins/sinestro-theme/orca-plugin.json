@@ -1,0 +1,30 @@
+{
+  "manifestVersion": 2,
+  "id": "orca-sinestro-theme",
+  "publisher": "sinestro",
+  "name": "Sinestro Theme",
+  "version": "1.0.0",
+  "execution": "data",
+  "description": "Dark navy theme with the Sinestro dashboard palette: blue accent, green, amber and red states.",
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.245"
+  },
+  "contributes": {
+    "themes": [
+      {
+        "id": "sinestro-dark",
+        "title": "Sinestro Dark",
+        "path": "themes/sinestro-dark.json"
+      }
+    ],
+    "terminalThemes": [
+      {
+        "id": "sinestro-dark",
+        "title": "Sinestro Dark",
+        "path": "terminal/sinestro-dark.json"
+      }
+    ]
+  },
+  "capabilities": []
+}
