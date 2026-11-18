@@ -3,6 +3,7 @@ import { legacyChatPermissionWrite } from './legacy-chat-permission-write'
 import { stampDefaultOnMigrationGuards } from './default-on-migration-guards'
 import { normalizeNativeChatAppearanceSettings } from '../../../shared/native-chat/settings/native-chat-appearance-settings'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
+import { normalizeAgentTierPresets } from '../../../shared/settings/agent-tier-presets'
 import { normalizeDisabledTuiAgents } from '../../../shared/agent-launch/catalog/tui-agent-selection'
 import {
   normalizeAgentDefaultSurface,
@@ -119,6 +120,9 @@ export function updateSettings(
     )
   }
   sanitizeAgentLaunchProfileUpdates(sanitizedUpdates, updates)
+  if ('agentTierPresets' in updates) {
+    sanitizedUpdates.agentTierPresets = normalizeAgentTierPresets(updates.agentTierPresets)
+  }
   if ('nativeChatPermissionMode' in updates || 'agentPermissionDefault' in updates) {
     Object.assign(
       sanitizedUpdates,

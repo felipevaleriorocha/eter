@@ -25591,7 +25591,13 @@
     "noChat": "No chat for {{agent}}",
     "noTerminal": "No terminal for {{agent}}",
     "openAsChat": "Open as chat",
-    "openAsTerminal": "Open as terminal"
+    "openAsTerminal": "Open as terminal",
+    "suggested": "Suggested",
+    "tier": {
+      "cheap": "Cheap",
+      "standard": "Standard",
+      "strong": "Strong"
+    }
   },
   "automations": {
     "runFailures": {

@@ -24138,7 +24138,13 @@
     "sameAsTextDefault": "Igual ao padrão · {{value0}}",
     "effortDefault": "Padrão",
     "chatChoicesNote": "As escolhas de modelo ou esforço de {{agent}} sem uma flag de CLI se aplicam aos chats.",
-    "composedChoicesNote": "As escolhas de esforço e velocidade de {{agent}} estão incluídas no argumento do modelo."
+    "composedChoicesNote": "As escolhas de esforço e velocidade de {{agent}} estão incluídas no argumento do modelo.",
+    "suggested": "Sugerido",
+    "tier": {
+      "cheap": "Econômico",
+      "standard": "Padrão",
+      "strong": "Forte"
+    }
   },
   "wslMove": {
     "entry": {

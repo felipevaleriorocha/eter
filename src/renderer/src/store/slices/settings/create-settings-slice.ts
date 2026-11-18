@@ -2,6 +2,7 @@ import { normalizeNativeChatAppearanceSettings } from '../../../../../shared/nat
 import type { StateCreator } from 'zustand'
 import type { AppState } from '../../types'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
+import { normalizeAgentTierPresets } from '../../../../../shared/settings/agent-tier-presets'
 import { toast } from 'sonner'
 import {
   clearRuntimeCompatibilityCache,
@@ -107,6 +108,9 @@ function normalizeSettingsUpdates(
     sanitizedUpdates.disabledTuiAgents = normalizeDisabledTuiAgents(updates.disabledTuiAgents)
   }
   sanitizeAgentLaunchProfileUpdates(sanitizedUpdates, updates)
+  if ('agentTierPresets' in updates) {
+    sanitizedUpdates.agentTierPresets = normalizeAgentTierPresets(updates.agentTierPresets)
+  }
   if ('uiLanguage' in updates) {
     sanitizedUpdates.uiLanguage = normalizeUiLanguage(updates.uiLanguage)
   }

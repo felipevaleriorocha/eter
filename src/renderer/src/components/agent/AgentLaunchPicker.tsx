@@ -29,6 +29,9 @@ import { useAgentPickerDraftScope } from './AgentLaunchSetupButton'
 import { AgentLaunchPickerMenu } from './AgentLaunchPickerMenu'
 import { AgentLaunchPickerDropdown } from './AgentLaunchPickerDropdown'
 import { AgentLaunchDefaultsFields } from './AgentLaunchDefaultsFields'
+import { AgentPickerQuotaHints } from './AgentPickerQuotaHints'
+import { AgentTierPresetControls } from './AgentTierPresetControls'
+import { applyAgentPickerEdit } from '../../../../shared/agent-launch/picker/agent-launch-picker-edits'
 import type { AgentPickerChoice } from './agent-picker-search-rows'
 import { agentPickerBlankTerminalMatches } from '@/lib/agent-catalog/agent-picker-search'
 import {
@@ -224,6 +227,7 @@ export const AgentLaunchPicker = memo(
         : cli
           ? 'terminal'
           : undefined
+    const presetDraft = draft && surface ? { ...draft, surface } : draft
     const agentLabel = agent
       ? surface === 'terminal'
         ? rowLabel({ kind: 'cli', agent }, t)
@@ -327,6 +331,13 @@ export const AgentLaunchPicker = memo(
                 : 'min-w-64'
             }
           >
+            {open && model.state === 'settled' ? (
+              <AgentPickerQuotaHints
+                entries={entries}
+                selected={agent}
+                detected={model.detection.detectedIds ?? []}
+              />
+            ) : null}
             {tabbed ? (
               <AgentLaunchPickerDropdown
                 entries={entries}
@@ -371,6 +382,20 @@ export const AgentLaunchPicker = memo(
             )}
           </DropdownMenuContent>
         </DropdownMenu>
+        {entry && presetDraft && !setupDisabled && !entry.textGeneration ? (
+          <AgentTierPresetControls
+            entry={entry}
+            draft={presetDraft}
+            disabled={disabled || model.state !== 'settled'}
+            onPick={(patch) =>
+              pick(
+                entry.agent,
+                applyAgentPickerEdit(entry, presetDraft, { kind: 'choice', patch }),
+                entry
+              )
+            }
+          />
+        ) : null}
         {launchDefaults && entry && draft && !setupDisabled && !entry.textGeneration
           ? portalOrInline(
               <AgentLaunchDefaultsFields
