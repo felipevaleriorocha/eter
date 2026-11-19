@@ -231,6 +231,9 @@ importers:
       '@anthropic-ai/claude-agent-sdk':
         specifier: 0.3.319
         version: 0.3.319(@anthropic-ai/sdk@0.122.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.1(supports-color@7.2.0)(zod@4.6.7))(zod@4.6.7)
+      '@eter/orchestrator-policy':
+        specifier: workspace:*
+        version: link:src/packages/eter-orchestrator-policy
       '@floating-ui/dom':
         specifier: 1.8.0
         version: 1.8.0
@@ -755,6 +758,21 @@ importers:
       node-addon-api:
         specifier: ^8.9.2
         version: 8.9.2
+
+  src/packages/eter-orchestrator-policy:
+    devDependencies:
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: 5.0.5
+        version: 5.0.5(patch_hash=166c034c864f98267e7d479f083b8d37ea9a7b08d6662313dd38e7c69c9a3eb4)(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(happy-dom@21.0.4)(msw@2.14.3(@types/node@24.19.2)(typescript@7.0.2))(vite@8.3.6(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   src/packages/process-host:
     devDependencies:

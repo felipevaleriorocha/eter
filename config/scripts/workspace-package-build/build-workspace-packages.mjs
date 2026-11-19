@@ -14,7 +14,10 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { resolvePnpmCliInvocation } from '../tool-invocation/pnpm-cli-invocation.mjs'
 
 const root = resolve(import.meta.dirname, '../../..')
-const PACKAGES = [{ name: '@orca/process-host', dir: 'src/packages/process-host' }]
+const PACKAGES = [
+  { name: '@orca/process-host', dir: 'src/packages/process-host' },
+  { name: '@eter/orchestrator-policy', dir: 'src/packages/eter-orchestrator-policy' }
+]
 // Outputs and build scratch space, not inputs.
 const NON_INPUTS = new Set(['dist', 'node_modules', '.dist-build.lock'])
 const COMPILER_PACKAGES = ['typescript', 'tsx', '@types/node']

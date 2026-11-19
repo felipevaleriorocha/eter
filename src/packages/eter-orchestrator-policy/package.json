@@ -1,0 +1,43 @@
+{
+  "name": "@eter/orchestrator-policy",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Éter governed multi-agent policy, telemetry DB, routing, security guards, checks and integration planning",
+  "files": [
+    "dist"
+  ],
+  "type": "commonjs",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "orca-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./db": {
+      "orca-source": "./src/db/index.ts",
+      "types": "./dist/db/index.d.ts",
+      "default": "./dist/db/index.js"
+    },
+    "./security": {
+      "orca-source": "./src/security/index.ts",
+      "types": "./dist/security/index.d.ts",
+      "default": "./dist/security/index.js"
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build-dist.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
+    "test": "vitest run --config vitest.config.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "5.0.5"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

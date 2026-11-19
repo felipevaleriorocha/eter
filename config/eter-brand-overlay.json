@@ -1,0 +1,160 @@
+{
+  "locales": {
+    "dir": "src/renderer/src/i18n/locales",
+    "files": [
+      "de.json",
+      "en.json",
+      "es.json",
+      "fr.json",
+      "ja.json",
+      "ko.json",
+      "pt.json",
+      "ru.json",
+      "tr.json",
+      "zh-Hant.json",
+      "zh.json"
+    ],
+    "pattern": "\\bOrca\\b",
+    "flags": "g",
+    "replacement": "Éter"
+  },
+  "packageJsonFields": {
+    "productName": "Eter"
+  },
+  "textReplacements": [
+    {
+      "file": "src/renderer/index.html",
+      "replacements": [
+        {
+          "from": "<title>Orca</title>",
+          "to": "<title>Éter</title>"
+        }
+      ]
+    },
+    {
+      "file": "src/renderer/popout.html",
+      "replacements": [
+        {
+          "from": "<title>Orca Agent Dashboard</title>",
+          "to": "<title>Éter Agent Dashboard</title>"
+        }
+      ]
+    },
+    {
+      "file": "src/renderer/space.html",
+      "replacements": [
+        {
+          "from": "<title>Orca Space Beta</title>",
+          "to": "<title>Éter Space Beta</title>"
+        }
+      ]
+    },
+    {
+      "file": "src/renderer/web-index.html",
+      "replacements": [
+        {
+          "from": "<title>Orca Web</title>",
+          "to": "<title>Éter Web</title>"
+        }
+      ]
+    },
+    {
+      "file": "src/main/startup/profile-startup/dev-instance-identity.ts",
+      "replacements": [
+        {
+          "from": "const BASE_APP_NAME = 'Orca'",
+          "to": "const BASE_APP_NAME = 'Éter'"
+        },
+        {
+          "from": "const BASE_APP_USER_MODEL_ID = 'com.stablyai.orca'",
+          "to": "const BASE_APP_USER_MODEL_ID = 'com.eter.app'"
+        }
+      ]
+    },
+    {
+      "file": "config/electron-builder.config.cjs",
+      "replacements": [
+        {
+          "from": "const appId = 'com.stablyai.orca'",
+          "to": "const appId = 'com.eter.app'"
+        },
+        {
+          "from": "  productName: 'Orca',",
+          "to": "  productName: 'Eter',"
+        },
+        {
+          "from": "    executableName: 'Orca',",
+          "to": "    executableName: 'Eter',"
+        },
+        {
+          "from": "    executableName: 'orca-ide',",
+          "to": "    executableName: 'eter',"
+        },
+        {
+          "from": "    owner: 'stablyai',",
+          "to": "    owner: 'felipevaleriorocha',"
+        },
+        {
+          "from": "    repo: devChannelRepo ?? 'orca',",
+          "to": "    repo: devChannelRepo ?? 'eter',"
+        }
+      ]
+    },
+    {
+      "file": "src/shared/settings/default-global-settings.ts",
+      "replacements": [
+        {
+          "from": "    theme: 'system',",
+          "to": "    theme: 'dark',"
+        },
+        {
+          "from": "    showTasksButton: true,",
+          "to": "    showTasksButton: false,"
+        },
+        {
+          "from": "    showAutomationsButton: true,",
+          "to": "    showAutomationsButton: false,"
+        },
+        {
+          "from": "    showMobileButton: true,",
+          "to": "    showMobileButton: false,"
+        }
+      ]
+    },
+    {
+      "file": "src/renderer/src/assets/main.css",
+      "replacements": [
+        {
+          "from": "  --background: #0a0a0a;\n  --editor-surface: #1e1e1e;\n  --foreground: #f0f0f0;",
+          "to": "  --background: #090e1a;\n  --editor-surface: #0d1424;\n  --foreground: #e8eef7;"
+        },
+        {
+          "from": "  --card: #171717;\n  --card-foreground: #f0f0f0;\n  --popover: #171717;\n  --popover-foreground: #f0f0f0;",
+          "to": "  --card: #111827;\n  --card-foreground: #e8eef7;\n  --popover: #151c2c;\n  --popover-foreground: #e8eef7;"
+        },
+        {
+          "from": "  --dialog-surface: rgba(23, 23, 23, 0.96);\n  --primary: #e5e5e5;\n  --primary-foreground: #171717;\n  --secondary: #262626;\n  --secondary-foreground: #f0f0f0;\n  --muted: #262626;\n  --muted-foreground: #acacac;\n  --accent: #404040;\n  --accent-foreground: #f0f0f0;\n  --border: rgb(255 255 255 / 0.07);\n  --input: rgb(255 255 255 / 0.15);\n  --ring: #737373;",
+          "to": "  --dialog-surface: rgba(21, 28, 44, 0.96);\n  --primary: #2563eb;\n  --primary-foreground: #ffffff;\n  --secondary: #172033;\n  --secondary-foreground: #e8eef7;\n  --muted: #172033;\n  --muted-foreground: #8a99b0;\n  --accent: #1d263b;\n  --accent-foreground: #e8eef7;\n  --border: #243049;\n  --input: #2a354f;\n  --ring: #4c8dff;"
+        },
+        {
+          "from": "  --worktree-sidebar: #2a2a2a;\n  --worktree-sidebar-foreground: #f0f0f0;\n  --worktree-sidebar-accent: #353535;\n  --worktree-sidebar-accent-foreground: #f0f0f0;",
+          "to": "  --worktree-sidebar: #0c101d;\n  --worktree-sidebar-foreground: #e8eef7;\n  --worktree-sidebar-accent: #1d263b;\n  --worktree-sidebar-accent-foreground: #e8eef7;"
+        },
+        {
+          "from": "  --worktree-sidebar-border: rgb(255 255 255 / 0.07);\n  --worktree-sidebar-ring: #737373;\n  --sidebar: #171717;\n  --sidebar-foreground: #f0f0f0;\n  --sidebar-primary: #1447e6;\n  --sidebar-primary-foreground: #f0f0f0;\n  --sidebar-accent: #262626;\n  --sidebar-accent-foreground: #f0f0f0;\n  --sidebar-border: rgb(255 255 255 / 0.07);\n  --sidebar-ring: #525252;",
+          "to": "  --worktree-sidebar-border: #243049;\n  --worktree-sidebar-ring: #4c8dff;\n  --sidebar: #0c101d;\n  --sidebar-foreground: #e8eef7;\n  --sidebar-primary: #2563eb;\n  --sidebar-primary-foreground: #ffffff;\n  --sidebar-accent: #1d263b;\n  --sidebar-accent-foreground: #e8eef7;\n  --sidebar-border: #243049;\n  --sidebar-ring: #4c8dff;"
+        }
+      ]
+    }
+  ],
+  "binaryAssets": [
+    "resources/app-icons/orca-blue.png",
+    "resources/app-icons/orca-watercolor.png",
+    "resources/build/icon.icns",
+    "resources/build/icon.ico",
+    "resources/build/icon.png",
+    "resources/icon-dev.png",
+    "resources/icon.png",
+    "resources/logo.svg"
+  ]
+}
