@@ -1,6 +1,7 @@
 import { checkpointJournalRequestEvents } from './journal-writer-request-events'
 import type Database from '../../sqlite/sync-database'
 import { structuredMessageSteeringOptionsDiffer } from '../../../shared/agent-session/options/codex-message-compiler'
+import { queuedCardOptionsSupersededByProviderSwitch } from '../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch'
 import { QUEUED_MESSAGE_PAUSED_SEND_FAILED } from '../../../shared/agent-session/requests/agent-session-queued-message-wire'
 import type { JournalAutomaticSubmissionResult } from './journal-automatic-submission'
 import { selectJournalAutomaticSubmission } from './journal-domain-automatic-selection'
@@ -64,6 +65,11 @@ export function applyJournalSqlAutomaticSubmissionCommand(
     )
   }
   const { card, steer } = selected
+  const effectiveCardOptions =
+    card &&
+    !queuedCardOptionsSupersededByProviderSwitch(card.queuedAt, selection.ignoreCardOptionsBefore)
+      ? card.options
+      : undefined
   if (
     !card ||
     (steer &&
@@ -73,9 +79,22 @@ export function applyJournalSqlAutomaticSubmissionCommand(
         selected.command ||
         selection.child.fence !== operation.fence ||
         selection.authority.child?.fence !== selection.child.fence ||
-        structuredMessageSteeringOptionsDiffer(selection.steering, card.options ?? undefined)))
+        structuredMessageSteeringOptionsDiffer(selection.steering, effectiveCardOptions)))
   ) {
     return empty({ kind: 'waiting' })
+  }
+  // A guarded host passed exactly this card; any other, or an edited one, goes back to its guard.
+  const { admitted } = automatic
+  if (
+    admitted !== undefined &&
+    (admitted?.messageId !== card.messageId || admitted.fingerprint !== card.fingerprint)
+  ) {
+    return empty({
+      kind: 'needs-admission',
+      messageId: card.messageId,
+      fingerprint: card.fingerprint,
+      body: card.body
+    })
   }
   const restoreRequestEvents = checkpointJournalRequestEvents(db)
   db.exec('SAVEPOINT journal_automatic_submission')
@@ -97,7 +116,7 @@ export function applyJournalSqlAutomaticSubmissionCommand(
           ...(card.body.from?.kind === 'agent' ? { source: { kind: 'agent' as const } } : {}),
           body: card.body,
           payloadFingerprint: card.fingerprint,
-          ...(card.options !== undefined ? { options: card.options } : {})
+          ...(effectiveCardOptions !== undefined ? { options: effectiveCardOptions } : {})
         }
       },
       facts,
@@ -114,7 +133,9 @@ export function applyJournalSqlAutomaticSubmissionCommand(
       {
         kind: 'claimed',
         messageId: card.messageId,
-        clientMessageId: operation.clientMessageId
+        clientMessageId: operation.clientMessageId,
+        body: card.body,
+        steer: steer === true
       } satisfies JournalAutomaticSubmissionResult,
       journalSqlInputCoordinates(target.epoch, result.coordinates),
       result.items.map((item) => item.itemId)

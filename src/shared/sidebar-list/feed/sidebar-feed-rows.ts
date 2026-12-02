@@ -34,7 +34,8 @@ import {
   filterFolderWorkspacesForVisibleHosts,
   filterProjectGroupsForVisibleHosts,
   filterReposForVisibleHosts,
-  getVisibleSidebarHostIdSet
+  getVisibleSidebarHostIdSet,
+  mayDrawHostSections
 } from '../hosts/host-filtering'
 import { deferHostSectionCollapse, scopeHostSectionCollapse } from '../hosts/host-section-collapse'
 import { orderHostSectionOptions } from '../hosts/host-section-order'
@@ -43,18 +44,17 @@ import {
   type HostSectionOption,
   type HostSectionRow
 } from '../hosts/host-section-rows'
-import type {
-  ImportedWorktreesCardCandidate,
-  NewExternalWorktreesInboxCandidate,
-  PinnedWorktreeDisplayPolicy,
-  Row,
-  WorktreeGroupBy
-} from '../row-types'
+import type { PinnedWorktreeDisplayPolicy, Row, WorktreeGroupBy } from '../row-types'
+import type { SidebarFeedWindowExtras } from '../sidebar-feed-extras'
 import type { SidebarFeedDomains } from './sidebar-feed-domains'
 import { planSidebarRows } from '../sidebar-row-plan'
 import type { FeedLineagePolicy } from './sidebar-feed-lineage-parents'
 import type { WorkspaceSortBy as SortBy } from '../../workspace-view/workspace-row-sort'
-import { selectVisibleSidebarWorktrees } from '../selection/visible-worktrees'
+import {
+  selectVisibleSidebarWorktrees,
+  withoutBotListedFolderWorkspaces,
+  withoutBotListedWorktrees
+} from '../selection/visible-worktrees'
 import { isIdleWorkspaceActivity } from '../feed-facts/workspace-activity-facts'
 import { prGroupOfReviewFact } from '../feed-facts/workspace-review-facts'
 
@@ -91,13 +91,6 @@ export type SidebarFeedRows = {
   sectionRows: HostSectionRow[]
   /** Row keys of every occurrence of the desktop's open workspace; a pinned duplicate shows twice. */
   activeRowKeys: ReadonlySet<string>
-}
-
-/** What only the desktop window adds over the inputs: transient reveals and its own cards. */
-export type SidebarFeedWindowExtras = {
-  forcedVisibleWorktreeIds?: readonly string[]
-  importedWorktreesByRepo?: ReadonlyMap<string, ImportedWorktreesCardCandidate>
-  newExternalWorktreesInboxByRepo?: ReadonlyMap<string, NewExternalWorktreesInboxCandidate>
 }
 
 export type SidebarFeedPlan = {
@@ -153,7 +146,7 @@ export function planSidebarFeedRows(
   const hiddenProjects = indexHiddenProjects(repos, defaultHostId)
 
   const visibleWorktrees = selectVisibleSidebarWorktrees({
-    rows: allWorktrees,
+    rows: withoutBotListedWorktrees(allWorktrees, extras.botListedWorktreeIdentities),
     ancestorByIdentity,
     rankOf: (worktree) => rankByIdentity.get(getWorktreeHostIdentity(worktree)),
     filters: view.filters,
@@ -189,7 +182,7 @@ export function planSidebarFeedRows(
   )
   const visibleRepos = filterReposForVisibleHosts(repos, visibleHostIdSet, defaultHostId)
   const hostVisibleFolderWorkspaces = filterFolderWorkspacesForVisibleHosts(
-    folderWorkspaces,
+    withoutBotListedFolderWorkspaces(folderWorkspaces, extras.botListedWorktreeIdentities),
     projectGroups,
     visibleHostIdSet,
     defaultHostId
@@ -268,14 +261,18 @@ export function planSidebarFeedRows(
 
 /** The planned rows under `collapsedGroups`, wrapped in host sections. */
 export function renderSidebarFeedRows(
-  planned: SidebarFeedPlan,
-  view: SidebarFeedView,
+  planned: Pick<SidebarFeedPlan, 'plan' | 'orderedHostOptions' | 'hostScoped'>,
+  view: Pick<
+    SidebarFeedView,
+    'workspaceHostScope' | 'visibleWorkspaceHostIds' | 'defaultHostId' | 'localHostLabel'
+  >,
   collapsedGroups: ReadonlySet<string>,
   forceCollapseHosts = false
 ): Pick<SidebarFeedRows, 'rows' | 'sectionRows'> {
   const collapsed = new Set(collapsedGroups)
+  const sectionsMayDraw = mayDrawHostSections({ ...view, hostOptions: planned.orderedHostOptions })
   const rows = planned.plan.render(
-    planned.hostScoped ? deferHostSectionCollapse(collapsed) : collapsed
+    planned.hostScoped ? deferHostSectionCollapse(collapsed, sectionsMayDraw) : collapsed
   )
   const sectioned = addHostSectionRows({
     rows,
@@ -289,7 +286,7 @@ export function renderSidebarFeedRows(
     preferProjectGrouping: true
   })
   const sectionRows = planned.hostScoped
-    ? scopeHostSectionCollapse({ rows: sectioned, collapsedGroups: collapsed })
+    ? scopeHostSectionCollapse({ rows: sectioned, plannedRows: rows, collapsedGroups: collapsed })
     : sectioned
   return { rows, sectionRows }
 }
@@ -299,15 +296,16 @@ export function buildSidebarFeedRows(
   domains: SidebarFeedDomains,
   catalog: SidebarFeedCatalog,
   view: SidebarFeedView,
-  lineagePolicy: FeedLineagePolicy = {}
+  extras: SidebarFeedWindowExtras & FeedLineagePolicy = {}
 ): SidebarFeedRows {
-  const index = indexSidebarFeed(domains, catalog.repos, lineagePolicy)
+  const index = indexSidebarFeed(domains, catalog.repos, extras)
   const planned = planSidebarFeedRows(
     domains,
     index,
     catalog,
     view,
-    rankSidebarFeedWorktrees(index, view.sortBy)
+    rankSidebarFeedWorktrees(index, view.sortBy),
+    extras
   )
   const { rows, sectionRows } = renderSidebarFeedRows(planned, view, view.collapsedGroups)
   const active = {

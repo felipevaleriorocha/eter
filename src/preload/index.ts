@@ -34,6 +34,7 @@ import { bitbucketApi } from './api/hosted-review/bitbucket-bridge'
 import { linearApi } from './api/work-items/linear-bridge'
 import { jiraApi } from './api/work-items/jira-bridge'
 import { starNagApi } from './api/onboarding/star-nag-bridge'
+import { agentHookConsentApi } from './api/agent-hook-consent/agent-hook-consent-bridge'
 import { diagnosticsApi } from './api/diagnostics/diagnostics-bridge'
 import { settingsApi } from './api/preferences/settings-bridge'
 import { agentAwakeApi } from './api/agent-status/agent-awake-bridge'
@@ -41,10 +42,12 @@ import { localhostWorktreeLabelsApi } from './api/workspaces/localhost-worktree-
 import { keybindingsApi } from './api/preferences/keybindings-bridge'
 import { codexAccountsApi } from './api/agent-accounts/codex-accounts-bridge'
 import { claudeAccountsApi } from './api/agent-accounts/claude-accounts-bridge'
+import { antigravityAccountsApi } from './api/agent-accounts/antigravity-accounts-bridge'
 import { cliApi } from './api/cli-install/cli-bridge'
 import { orcaUninstallApi } from './api/orca-uninstall/orca-uninstall-bridge'
 import { codexConfigSyncApi } from './api/agent-accounts/codex-config-sync-bridge'
 import { preflightApi } from './api/preflight/preflight-bridge'
+import { backgroundWorkerApi } from './api/diagnostics/background-worker-bridge'
 import { notificationsApi } from './api/notifications/notifications-bridge'
 import { onboardingApi } from './api/onboarding/onboarding-bridge'
 import { dashboardApi } from './api/window-ui/dashboard-bridge'
@@ -53,6 +56,10 @@ import { macosTccPromptsApi } from './api/desktop-permissions/macos-tcc-prompts-
 import { developerPermissionsApi } from './api/desktop-permissions/developer-permissions-bridge'
 import { computerUsePermissionsApi } from './api/desktop-permissions/computer-use-permissions-bridge'
 import { shellApi } from './api/terminal/shell-bridge'
+import { botChangesApi } from './api/bot-changes-bridge'
+import { googleSetupApi } from './api/google-setup-bridge'
+import { slackHandOffApi } from './api/slack-hand-off-bridge'
+import { avatarGenerationApi } from './api/avatar-generation-bridge'
 import { skillsApi } from './api/skills/skills-bridge'
 import { petApi } from './api/pets/pet-bridge'
 import { appIconApi } from './api/window-ui/app-icon-bridge'
@@ -139,6 +146,7 @@ const api = {
   linear: linearApi,
   jira: jiraApi,
   starNag: starNagApi,
+  agentHookConsent: agentHookConsentApi,
   telemetryTrack: telemetryTrackApi,
   telemetrySetOptIn: telemetrySetOptInApi,
   telemetryAcknowledgeBanner: telemetryAcknowledgeBannerApi,
@@ -151,10 +159,12 @@ const api = {
   keybindings: keybindingsApi,
   codexAccounts: codexAccountsApi,
   claudeAccounts: claudeAccountsApi,
+  antigravityAccounts: antigravityAccountsApi,
   cli: cliApi,
   orcaUninstall: orcaUninstallApi,
   codexConfigSync: codexConfigSyncApi,
   preflight: preflightApi,
+  backgroundWorker: backgroundWorkerApi,
   notifications: notificationsApi,
   onboarding: onboardingApi,
   dashboard: dashboardApi,
@@ -163,6 +173,10 @@ const api = {
   developerPermissions: developerPermissionsApi,
   computerUsePermissions: computerUsePermissionsApi,
   shell: shellApi,
+  botChanges: botChangesApi,
+  googleSetup: googleSetupApi,
+  slackHandOff: slackHandOffApi,
+  avatarGeneration: avatarGenerationApi,
   skills: skillsApi,
   pet: petApi,
   appIcon: appIconApi,

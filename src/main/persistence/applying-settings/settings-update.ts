@@ -3,7 +3,7 @@ import { legacyChatPermissionWrite } from './legacy-chat-permission-write'
 import { stampDefaultOnMigrationGuards } from './default-on-migration-guards'
 import { normalizeNativeChatAppearanceSettings } from '../../../shared/native-chat/settings/native-chat-appearance-settings'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
-import { normalizeAgentTierPresets } from '../../../shared/settings/agent-tier-presets'
+import { sanitizeAgentTierPresetUpdate } from '../../../shared/settings/agent-tier-presets'
 import { normalizeDisabledTuiAgents } from '../../../shared/agent-launch/catalog/tui-agent-selection'
 import {
   normalizeAgentDefaultSurface,
@@ -29,7 +29,7 @@ import { normalizeUiLanguage } from '../../../shared/i18n/ui-language'
 import { normalizeWorktreeVisibilityDefaults } from '../../../shared/worktree/visibility/external-worktree-visibility'
 import { normalizePRBotAuthorOverrides } from '../../../shared/source-control/review-comments/pr-bot-author-overrides'
 import { normalizeMachineName } from '../../../shared/remote-runtime/host-metadata/machine-name'
-import { normalizeWorkspaceCleanupRules } from '../../../shared/workspace-cleanup/workspace-cleanup-policy'
+import { mergeWorkspaceCleanupRulesInput } from '../../../shared/workspace-cleanup/workspace-cleanup-policy'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 import {
   addMobilePairingCustomAddress,
@@ -47,6 +47,7 @@ import {
   normalizeWorkspaceDirSetting,
   stripRetiredGlobalSettings
 } from './terminal-settings-migrations'
+import { chatHistoryDeletionUpdates } from '../../../shared/settings/workspace-chat-history-settings'
 
 export type SettingsMutationOperations = {
   state: PersistedState
@@ -62,6 +63,7 @@ export function updateSettings(
   options: { notifyListeners?: boolean; originWebContentsId?: number } = {}
 ): GlobalSettings {
   const sanitizedUpdates = normalizeWorkspaceDirSetting(stripRetiredGlobalSettings(updates))
+  Object.assign(sanitizedUpdates, chatHistoryDeletionUpdates(operations.state.settings, updates))
   const linkBehavior = updates.terminalLinkClickBehavior
   if (linkBehavior === 'actions' || linkBehavior === 'open' || linkBehavior === 'none') {
     // Loaded defaults are ambiguous; synchronize the legacy switch only on an explicit write.
@@ -79,11 +81,28 @@ export function updateSettings(
   if ('showMenuBarIcon' in updates) {
     sanitizedUpdates.showMenuBarIcon = updates.showMenuBarIcon === true
   }
+  if ('linuxTilingWindowMode' in updates) {
+    sanitizedUpdates.linuxTilingWindowMode = updates.linuxTilingWindowMode === true
+  }
   if ('artifactSharingEnabled' in updates) {
     sanitizedUpdates.artifactSharingEnabled = updates.artifactSharingEnabled === true
   }
   if ('agentSkillSharingEnabled' in updates) {
     sanitizedUpdates.agentSkillSharingEnabled = updates.agentSkillSharingEnabled === true
+  }
+  if ('experimentalAppRail' in updates) {
+    sanitizedUpdates.experimentalAppRail = updates.experimentalAppRail === true
+    if (!sanitizedUpdates.experimentalAppRail) {
+      sanitizedUpdates.experimentalActivityCenter = false
+    }
+  }
+  if ('experimentalActivityCenter' in updates) {
+    const railEnabled =
+      'experimentalAppRail' in sanitizedUpdates
+        ? sanitizedUpdates.experimentalAppRail
+        : operations.state.settings.experimentalAppRail === true
+    sanitizedUpdates.experimentalActivityCenter =
+      updates.experimentalActivityCenter === true && railEnabled
   }
   if ('nestedWorkerMaxDepth' in updates) {
     sanitizedUpdates.nestedWorkerMaxDepth = resolveNestedWorkerMaxDepth({
@@ -115,14 +134,13 @@ export function updateSettings(
     }
   }
   if ('workspaceCleanupPolicy' in updates) {
-    sanitizedUpdates.workspaceCleanupPolicy = normalizeWorkspaceCleanupRules(
+    sanitizedUpdates.workspaceCleanupPolicy = mergeWorkspaceCleanupRulesInput(
+      operations.state.settings.workspaceCleanupPolicy,
       updates.workspaceCleanupPolicy
     )
   }
   sanitizeAgentLaunchProfileUpdates(sanitizedUpdates, updates)
-  if ('agentTierPresets' in updates) {
-    sanitizedUpdates.agentTierPresets = normalizeAgentTierPresets(updates.agentTierPresets)
-  }
+  sanitizeAgentTierPresetUpdate(sanitizedUpdates, updates)
   if ('nativeChatPermissionMode' in updates || 'agentPermissionDefault' in updates) {
     Object.assign(
       sanitizedUpdates,

@@ -3,7 +3,6 @@ import {
   clearBrowserGuestMetadata
 } from '@/components/browser-pane/host-guest/metadata/browser-guest-metadata-cache'
 import { rememberLiveBrowserUrl } from '@/components/browser-pane/describe-page/live-browser-url-registry'
-import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { findVisibleBrowserLinkTarget } from '@/lib/browser/navigation/visible-browser-link-target'
 import { openUrlInTabBesideBrowserPage } from '@/lib/browser/palette/browser-page-tab-opening'
 import {
@@ -17,8 +16,9 @@ import { findPage } from '../../../store/slices/browser/pages/browser-page-recor
 import {
   acquireBrowserAutomationVisibility,
   releaseBrowserAutomationVisibility
-} from '@/components/browser-pane/host-guest/retention/browser-automation-visibility'
+} from '@/components/browser-pane/host-guest/retention/browser-automation-visibility-store'
 import { acquireBrowserAutomationBootstrapLease } from './browser-automation-bootstrap-lease'
+import { listenForBrowserLoadStalls } from '@/components/browser-pane/navigate/use-browser-load-stall-status'
 import { markBrowserPageOpenedByPage } from '@/components/browser-pane/host-guest/lifecycle/browser-page-window-close'
 import { setBrowserPageAgentViewportSize } from '@/components/browser-pane/host-guest/viewport/browser-page-viewport'
 import {
@@ -31,6 +31,10 @@ import {
   setBrowserAgentPageActive,
   showBrowserAgentCursor
 } from '@/components/browser-pane/agent-cursor/browser-agent-activity-state'
+import {
+  clearAllBrowserPasskeyRequests,
+  setBrowserPasskeyRequest
+} from '@/components/browser-pane/assemble-chrome/feedback/browser-passkey-request-state'
 
 /** Client-hosted webview events originate in this desktop even for remote workspaces; runtime-active guards would incorrectly drop them. */
 function isClientHostedBrowserPage(browserPageId: string): boolean {
@@ -104,6 +108,17 @@ export function registerBrowserStateIpcBridge(
   if (unsubscribeCertificateFailure) {
     unsubs.push(unsubscribeCertificateFailure)
   }
+  // Why no runtime guard: only guests in this process report, including client-hosted remote tabs.
+  const unsubscribePasskeyRequest = window.api.browser.onPasskeyRequestChanged?.(
+    ({ browserPageId, request }) => setBrowserPasskeyRequest(browserPageId, request)
+  )
+  if (unsubscribePasskeyRequest) {
+    unsubs.push(() => {
+      unsubscribePasskeyRequest()
+      clearAllBrowserPasskeyRequests()
+    })
+  }
+  unsubs.push(listenForBrowserLoadStalls())
   // Why no runtime guard: only guests in this process report, and streamed pages have none here.
   const unsubscribeAudioState = window.api.browser.onAudioStateChanged?.(
     ({ browserPageId, audible }) => {
@@ -118,6 +133,19 @@ export function registerBrowserStateIpcBridge(
   )
   if (unsubscribeAudioState) {
     unsubs.push(unsubscribeAudioState)
+  }
+  // A paired viewer's mute lands in this window's tab state, so the strip and the published row agree.
+  const unsubscribeAudioMuted = window.api.browser.onAudioMutedChanged?.(
+    ({ browserPageId, muted }) => {
+      const store = useAppStore.getState()
+      const tabId = findPage(store.browserPagesByWorkspace, browserPageId)?.workspaceId
+      if (tabId) {
+        store.setBrowserTabAudioMuted(tabId, muted)
+      }
+    }
+  )
+  if (unsubscribeAudioMuted) {
+    unsubs.push(unsubscribeAudioMuted)
   }
   unsubs.push(
     window.api.browser.onNavigationUpdate(({ browserPageId, url, title }) => {
@@ -216,6 +244,7 @@ export function registerBrowserStateIpcBridge(
     })
   )
   unsubs.push(
+    // Why no runtime guard: only guests in this process ask, so SSH-routed pages in a server-owned workspace open here too.
     window.api.browser.onOpenLinkInOrcaTab(({ browserPageId, url, activate }) => {
       const store = useAppStore.getState()
       const sourcePage = Object.values(store.browserPagesByWorkspace)
@@ -233,9 +262,6 @@ export function registerBrowserStateIpcBridge(
           activate: activate ?? true,
           onOpened: markBrowserPageOpenedByPage
         })
-        return
-      }
-      if (runtimeEnvironmentIdOrLocalUnlessTwin(store, sourcePage.worktreeId)) {
         return
       }
       const placement = findVisibleBrowserLinkTarget(store, sourcePage.worktreeId)

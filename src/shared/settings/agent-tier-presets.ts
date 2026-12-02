@@ -63,3 +63,12 @@ export function normalizeAgentTierPresets(value: unknown): AgentTierPresets | un
   }
   return presets
 }
+
+export function sanitizeAgentTierPresetUpdate(
+  sanitized: { agentTierPresets?: AgentTierPresets },
+  updates: { agentTierPresets?: unknown }
+): void {
+  if ('agentTierPresets' in updates) {
+    sanitized.agentTierPresets = normalizeAgentTierPresets(updates.agentTierPresets)
+  }
+}
