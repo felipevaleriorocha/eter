@@ -31,6 +31,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
     "test": "vitest run --config vitest.config.ts"
   },
+  "dependencies": {
+    "@orca/process-host": "workspace:*"
+  },
   "devDependencies": {
     "@types/node": "^24.19.2",
     "tsx": "^4.23.15",
