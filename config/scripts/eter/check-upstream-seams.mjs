@@ -8,7 +8,9 @@ import { readFileSync, realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const DEFAULT_ROOT = resolve(import.meta.dirname, '../../..')
-export const DEFAULT_BASE_REF = 'bf80e04e6f62d3e6d3451717aad30b6b2d111e05'
+// Why: last pre-Éter-governance commit on the fork's real Orca history (Orca 51a18b0d1 + theme and
+// agent-picker commits). The older zip-history base bf80e04e6 does not exist in fresh clones.
+export const DEFAULT_BASE_REF = '8f18cf8cadee57712875c2f20422ffe8e89b87a4'
 export const MAX_CORE_SEAMS = 20
 
 // Build future src/... prefixes dynamically so check-path-literal-ratchet.mjs only checks existing tracked paths.
@@ -27,7 +29,18 @@ const ETER_EXCLUSIVE_PREFIXES = [
 // Backported Orca upstream fixes excluded from Éter's functional seam budget.
 const UPSTREAM_BACKPORT_FILES = new Map([
   // Orca upstream #43792 (3d9af92fe) missing from zip snapshot 51a18b0d
-  ['config/main-blocking-helper-baseline.txt', 'Orca #43792']
+  ['config/main-blocking-helper-baseline.txt', 'Orca #43792'],
+  // Orca upstream relay-region-correction docs as of cbc8119ec, newer than base 51a18b0d1
+  ['docs/relay-region-correction/RELAY-REGION-CORRECTION-ACCEPTANCE.md', 'Orca docs @cbc8119ec'],
+  ['docs/relay-region-correction/RELAY-REGION-CORRECTION-CHECKLIST.md', 'Orca docs @cbc8119ec'],
+  ['docs/relay-region-correction/RELAY-REGION-CORRECTION-PLAN.md', 'Orca docs @cbc8119ec'],
+  ['docs/relay-region-correction/RELAY-REGION-CORRECTION-ROLLOUT.md', 'Orca docs @cbc8119ec']
+])
+
+// Fork-local platform fixes and docs with no Éter logic, kept outside the functional seam budget.
+const PLATFORM_FIX_FILES = new Map([
+  ['pnpm-workspace.yaml', 'Windows MAX_PATH: virtualStoreDirMaxLength for native addon builds'],
+  ['README.md', 'Éter fork header above the upstream README']
 ])
 
 export const CORE_SEAM_ALLOWLIST = new Set([
@@ -110,6 +123,7 @@ export function checkUpstreamSeams({
   const exclusiveFiles = []
   const brandOverlayFiles = []
   const upstreamBackports = []
+  const platformFixes = []
   const lockfiles = []
   const coreSeams = []
   const violations = []
@@ -123,6 +137,8 @@ export function checkUpstreamSeams({
       brandOverlayFiles.push(file)
     } else if (UPSTREAM_BACKPORT_FILES.has(file)) {
       upstreamBackports.push(`${file} (${UPSTREAM_BACKPORT_FILES.get(file)})`)
+    } else if (PLATFORM_FIX_FILES.has(file)) {
+      platformFixes.push(`${file} (${PLATFORM_FIX_FILES.get(file)})`)
     } else if (file === 'pnpm-lock.yaml') {
       lockfiles.push(file)
     } else {
@@ -140,6 +156,7 @@ export function checkUpstreamSeams({
     exclusiveFiles,
     brandOverlayFiles,
     upstreamBackports,
+    platformFixes,
     lockfiles,
     coreSeams,
     violations
@@ -169,13 +186,17 @@ if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
       `${result.coreSeams.length}/${result.maxCoreSeams} core seams, ` +
       `${result.exclusiveFiles.length} exclusive, ` +
       `${result.brandOverlayFiles.length} brand overlay, ` +
-      `${result.upstreamBackports.length} upstream backport(s)`
+      `${result.upstreamBackports.length} upstream backport(s), ` +
+      `${result.platformFixes.length} platform fix(es)`
   )
   if (result.coreSeams.length > 0) {
     console.log(`  Core seams: ${result.coreSeams.join(', ')}`)
   }
   if (result.upstreamBackports.length > 0) {
     console.log(`  Upstream backports: ${result.upstreamBackports.join(', ')}`)
+  }
+  if (result.platformFixes.length > 0) {
+    console.log(`  Platform fixes: ${result.platformFixes.join(', ')}`)
   }
   if (result.violations.length > 0) {
     console.error(`Unallowlisted core file modifications (${result.violations.length}):`)
