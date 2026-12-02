@@ -9,6 +9,8 @@ import {
 import { agentPickerCatalogAuthoritative } from '../../../../shared/agent-launch/picker/agent-launch-picker-authority'
 import { agentPickerEntryOptions } from '../../../../shared/agent-launch/picker/agent-launch-picker-catalog'
 import { agentLaunchSetupState } from './agent-launch-setup-state'
+import { applyAgentPickerEdit } from '../../../../shared/agent-launch/picker/agent-launch-picker-edits'
+import type { NewTabAgentMenuModel } from './launch-menu/new-tab-agent-menu-model'
 import type { AgentChoicePatch } from '../../../../shared/agent-launch/choices/agent-launch-choices'
 import type {
   AgentPickerDraft,
@@ -16,6 +18,43 @@ import type {
 } from '../../../../shared/agent-launch/picker/agent-launch-picker'
 
 export function AgentTierPresetControls({
+  entry,
+  draft,
+  surface,
+  setupDisabled,
+  disabled,
+  model,
+  pick
+}: {
+  entry?: AgentPickerEntry
+  draft?: AgentPickerDraft
+  surface?: AgentPickerDraft['surface']
+  setupDisabled?: boolean
+  disabled?: boolean
+  model: NewTabAgentMenuModel
+  pick: (agent: AgentPickerEntry['agent'], draft: AgentPickerDraft, entry: AgentPickerEntry) => void
+}) {
+  if (!entry || !draft || setupDisabled || entry.textGeneration) {
+    return null
+  }
+  const presetDraft = surface ? { ...draft, surface } : draft
+  return (
+    <TierPresetButtons
+      entry={entry}
+      draft={presetDraft}
+      disabled={disabled || model.state !== 'settled'}
+      onPick={(patch) =>
+        pick(
+          entry.agent,
+          applyAgentPickerEdit(entry, presetDraft, { kind: 'choice', patch }),
+          entry
+        )
+      }
+    />
+  )
+}
+
+function TierPresetButtons({
   entry,
   draft,
   disabled,

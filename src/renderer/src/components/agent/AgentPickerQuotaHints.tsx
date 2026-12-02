@@ -8,6 +8,7 @@ import { useResetCountdownClock } from '../status-bar/usage/useResetCountdownClo
 import { formatUsagePercentageLabel } from '../status-bar/usage/usage-percentage-label'
 import { clampUsedPercent } from '../../../../shared/agent-usage/display/usage-percentage-display'
 import type { ProviderRateLimits } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import type { NewTabAgentMenuModel } from './launch-menu/new-tab-agent-menu-model'
 import type { AgentPickerEntry } from '../../../../shared/agent-launch/picker/agent-launch-picker'
 
 // Match the rate-limit service's stale snapshot threshold.
@@ -38,6 +39,29 @@ function highestWindowUsage(limits: ProviderRateLimits | null | undefined, now: 
 }
 
 export function AgentPickerQuotaHints({
+  open,
+  model,
+  entries,
+  selected
+}: {
+  open: boolean
+  model: NewTabAgentMenuModel
+  entries: readonly AgentPickerEntry[]
+  selected: AgentPickerEntry['agent'] | null
+}) {
+  if (!open || model.state !== 'settled') {
+    return null
+  }
+  return (
+    <QuotaHintRows
+      entries={entries}
+      selected={selected}
+      detected={model.detection.detectedIds ?? []}
+    />
+  )
+}
+
+function QuotaHintRows({
   entries,
   selected,
   detected
@@ -65,13 +89,7 @@ export function AgentPickerQuotaHints({
           ? owned.rateLimits
           : undefined
     const provider = entry.agent === 'claude-agent-teams' ? 'claude' : entry.agent
-    if (
-      !limits ||
-      (provider !== 'claude' &&
-        provider !== 'codex' &&
-        provider !== 'antigravity' &&
-        provider !== 'gemini')
-    ) {
+    if (!limits || (provider !== 'claude' && provider !== 'codex' && provider !== 'antigravity')) {
       return { entry }
     }
     if (provider === 'claude' || provider === 'codex') {

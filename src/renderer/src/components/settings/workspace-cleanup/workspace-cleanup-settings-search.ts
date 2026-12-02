@@ -1,3 +1,4 @@
+// @protected-copy: rule names here are reused in delete confirmations and must not be reworded by a language pack.
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translate } from '@/i18n/i18n'
 import { WORKSPACE_ARCHIVE_SUPPORTED } from '../../../../../shared/workspace-cleanup/workspace-cleanup-policy'
@@ -54,6 +55,20 @@ export const getWorkspaceCleanupSettingsSearchParts = createLocalizedCatalog(
             'components.settings.workspaceCleanup.search.schedule',
             'schedule'
           )
+        ]
+      },
+      botWorkspaces: {
+        title: translate(
+          'components.settings.workspaceCleanup.rules.botWorkspaces',
+          'Delete finished bot workspaces'
+        ),
+        description: translate(
+          'components.settings.workspaceCleanup.rules.botWorkspacesDescription',
+          'Temporary workspaces a bot created, once its work is finished and nothing local would be lost.'
+        ),
+        keywords: [
+          ...cleanupKeywords(),
+          ...translateSearchKeyword('components.settings.workspaceCleanup.search.bots', 'bots')
         ]
       },
       merged: {
@@ -153,27 +168,6 @@ export const getWorkspaceCleanupSettingsSearchParts = createLocalizedCatalog(
           })
         ]
       },
-      deleteChatHistory: {
-        title: translate(
-          'components.settings.workspaceCleanup.chatHistory.deleteWithWorkspace',
-          'Delete chat history with the workspace'
-        ),
-        description: translate(
-          'components.settings.workspaceCleanup.chatHistory.deleteWithWorkspaceDescription',
-          "Orca, Claude Code and Codex chats from deleted workspaces are removed automatically to free disk space. They can't be recovered."
-        ),
-        keywords: [
-          ...translateSearchKeyword('components.settings.workspaceCleanup.search.chat', 'chat'),
-          ...translateSearchKeyword(
-            'components.settings.workspaceCleanup.search.transcripts',
-            'transcripts'
-          ),
-          ...translateSearchKeyword(
-            'components.settings.workspaceCleanup.search.diskSpace',
-            'disk space'
-          )
-        ]
-      },
       activity: {
         title: translate('components.settings.workspaceCleanup.activity.title', 'Activity'),
         description: translate(
@@ -181,6 +175,11 @@ export const getWorkspaceCleanupSettingsSearchParts = createLocalizedCatalog(
           'What each cleanup run removed and kept.'
         ),
         keywords: [
+          ...translateSearchKeyword(
+            'components.settings.workspaceCleanup.activity.title',
+            'Activity',
+            { englishOnly: true }
+          ),
           ...translateSearchKeyword(
             'components.settings.workspaceCleanup.search.history',
             'history'
@@ -192,5 +191,6 @@ export const getWorkspaceCleanupSettingsSearchParts = createLocalizedCatalog(
 )
 
 export function getWorkspaceCleanupSettingsSearchEntries(): SettingsSearchEntry[] {
-  return Object.values(getWorkspaceCleanupSettingsSearchParts())
+  const { botWorkspaces: _botWorkspaces, ...cleanupPage } = getWorkspaceCleanupSettingsSearchParts()
+  return Object.values(cleanupPage)
 }

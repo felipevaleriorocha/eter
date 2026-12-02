@@ -43,6 +43,8 @@ type MacDaemonLaunchOptions = Omit<
   'forkEntryPath' | 'relocatedExecPath'
 > & {
   runtimeDir: string
+  macLaunchdLabelSuffix?: string
+  entryFileName?: 'daemon-entry.js' | 'daemon-relay-entry.js'
 }
 
 export type MacStableLaunchFallbackReason =
@@ -61,7 +63,11 @@ function buildMacDaemonLaunchJob(
   bundle: MacDaemonBundle,
   label: string
 ): Record<string, unknown> {
-  const env: NodeJS.ProcessEnv = { ...process.env, ORCA_USER_DATA_PATH: options.userDataPath }
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    ORCA_USER_DATA_PATH: options.userDataPath,
+    ORCA_PROVIDER_HOST: '1'
+  }
   // Plain Node does not use Electron’s Node-mode switch or inherited IPC descriptors.
   delete env.ELECTRON_RUN_AS_NODE
   delete env.NODE_CHANNEL_FD
@@ -142,7 +148,11 @@ export async function launchMacDaemonFromStableBundle(
     setLastMacDaemonForkReason('os-too-old')
     return null
   }
-  const label = macDaemonJobLabel(options.userDataPath)
+  const label = macDaemonJobLabel(
+    options.userDataPath,
+    PROTOCOL_VERSION,
+    options.macLaunchdLabelSuffix
+  )
   const domain = `gui/${process.getuid?.()}`
   const service = `${domain}/${label}`
   // Reserve time after preparation for bootstrap and readiness.
@@ -151,7 +161,7 @@ export async function launchMacDaemonFromStableBundle(
   const root = getMacDaemonBundleRoot(options.userDataPath)
   let bundle: MacDaemonBundle
   try {
-    bundle = await materializeMacDaemonBundle(root, prepareSignal)
+    bundle = await materializeMacDaemonBundle(root, prepareSignal, options.entryFileName)
   } catch (error) {
     return fallBackToFork(prepareSignal.aborted ? 'deadline' : 'prepare-failed', error, deadlineMs)
   }
@@ -172,7 +182,7 @@ export async function launchMacDaemonFromStableBundle(
   )
   if (
     !(await releaseMacDaemonJob(service, releaseByMs)) &&
-    !(await recoverBlockingMacDaemonJob(options))
+    (options.macLaunchdLabelSuffix || !(await recoverBlockingMacDaemonJob(options)))
   ) {
     throw new Error(
       'A macOS terminal service from an earlier launch is still registered. Restart terminals from Settings → Manage Sessions.'

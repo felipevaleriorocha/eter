@@ -8,9 +8,8 @@ import { readFileSync, realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const DEFAULT_ROOT = resolve(import.meta.dirname, '../../..')
-// Why: last pre-Éter-governance commit on the fork's real Orca history (Orca 51a18b0d1 + theme and
-// agent-picker commits). The older zip-history base bf80e04e6 does not exist in fresh clones.
-export const DEFAULT_BASE_REF = '8f18cf8cadee57712875c2f20422ffe8e89b87a4'
+// Why: the upstream Orca commit last merged into the fork; bump it after every upstream sync.
+export const DEFAULT_BASE_REF = '7cca155dad54dc434735b22d86767c317ff1e81f'
 export const MAX_CORE_SEAMS = 20
 
 // Build future src/... prefixes dynamically so check-path-literal-ratchet.mjs only checks existing tracked paths.
@@ -26,15 +25,20 @@ const ETER_EXCLUSIVE_PREFIXES = [
   'benchmarks/eter-fixtures/'
 ]
 
-// Backported Orca upstream fixes excluded from Éter's functional seam budget.
-const UPSTREAM_BACKPORT_FILES = new Map([
-  // Orca upstream #43792 (3d9af92fe) missing from zip snapshot 51a18b0d
-  ['config/main-blocking-helper-baseline.txt', 'Orca #43792'],
-  // Orca upstream relay-region-correction docs as of cbc8119ec, newer than base 51a18b0d1
-  ['docs/relay-region-correction/RELAY-REGION-CORRECTION-ACCEPTANCE.md', 'Orca docs @cbc8119ec'],
-  ['docs/relay-region-correction/RELAY-REGION-CORRECTION-CHECKLIST.md', 'Orca docs @cbc8119ec'],
-  ['docs/relay-region-correction/RELAY-REGION-CORRECTION-PLAN.md', 'Orca docs @cbc8119ec'],
-  ['docs/relay-region-correction/RELAY-REGION-CORRECTION-ROLLOUT.md', 'Orca docs @cbc8119ec']
+// Backported Orca upstream fixes excluded from Éter's functional seam budget (empty right after a sync).
+const UPSTREAM_BACKPORT_FILES = new Map()
+
+// Fork features that predate the Éter governance layer (Sinestro theme, agent-picker tier presets and quota hints).
+const FORK_FEATURE_FILES = new Map([
+  ['examples/plugins/sinestro-theme/orca-plugin.json', 'Sinestro theme'],
+  ['examples/plugins/sinestro-theme/terminal/sinestro-dark.json', 'Sinestro theme'],
+  ['examples/plugins/sinestro-theme/themes/sinestro-dark.json', 'Sinestro theme'],
+  ['src/main/persistence/applying-settings/settings-update.ts', 'agent tier presets'],
+  ['src/renderer/src/components/agent/AgentLaunchPicker.tsx', 'agent tier presets'],
+  ['src/renderer/src/components/agent/AgentPickerQuotaHints.tsx', 'agent quota hints'],
+  ['src/renderer/src/components/agent/AgentTierPresetControls.tsx', 'agent tier presets'],
+  ['src/renderer/src/store/slices/settings/create-settings-slice.ts', 'agent tier presets'],
+  ['src/shared/settings/agent-tier-presets.ts', 'agent tier presets']
 ])
 
 // Fork-local platform fixes and docs with no Éter logic, kept outside the functional seam budget.
@@ -125,6 +129,7 @@ export function checkUpstreamSeams({
   const brandOverlayFiles = []
   const upstreamBackports = []
   const platformFixes = []
+  const forkFeatures = []
   const lockfiles = []
   const coreSeams = []
   const violations = []
@@ -138,6 +143,8 @@ export function checkUpstreamSeams({
       brandOverlayFiles.push(file)
     } else if (UPSTREAM_BACKPORT_FILES.has(file)) {
       upstreamBackports.push(`${file} (${UPSTREAM_BACKPORT_FILES.get(file)})`)
+    } else if (FORK_FEATURE_FILES.has(file)) {
+      forkFeatures.push(`${file} (${FORK_FEATURE_FILES.get(file)})`)
     } else if (PLATFORM_FIX_FILES.has(file)) {
       platformFixes.push(`${file} (${PLATFORM_FIX_FILES.get(file)})`)
     } else if (file === 'pnpm-lock.yaml') {
@@ -158,6 +165,7 @@ export function checkUpstreamSeams({
     brandOverlayFiles,
     upstreamBackports,
     platformFixes,
+    forkFeatures,
     lockfiles,
     coreSeams,
     violations
@@ -188,7 +196,8 @@ if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
       `${result.exclusiveFiles.length} exclusive, ` +
       `${result.brandOverlayFiles.length} brand overlay, ` +
       `${result.upstreamBackports.length} upstream backport(s), ` +
-      `${result.platformFixes.length} platform fix(es)`
+      `${result.platformFixes.length} platform fix(es), ` +
+      `${result.forkFeatures.length} fork feature file(s)`
   )
   if (result.coreSeams.length > 0) {
     console.log(`  Core seams: ${result.coreSeams.join(', ')}`)

@@ -1,4 +1,5 @@
 import { Editor, type EditorOptions } from '@tiptap/core'
+import { EditorState } from '@tiptap/pm/state'
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { subscribeToNativeChatComposerDraft } from '../../drafts/native-chat-composer-draft-store'
 import {
@@ -6,6 +7,9 @@ import {
   isNativeChatEditDraft
 } from '../../drafts/native-chat-composer-draft-memory'
 import { createNativeChatPastedTextHistory } from './native-chat-pasted-text-history'
+import { mountedEditorView } from './native-chat-mounted-editor-view'
+
+const MAIN_COMPOSER_SLOT_KEY = '__main__'
 
 type HistoryPaths = ReturnType<typeof createNativeChatPastedTextHistory>
 type Options = Omit<Partial<EditorOptions>, 'onTransaction'> & {
@@ -15,10 +19,12 @@ type Options = Omit<Partial<EditorOptions>, 'onTransaction'> & {
   ) => void
 }
 type OwnedEditor = {
+  scope: string
   editor: Editor
   historyPaths: HistoryPaths
   selection: EditorSelection
   options: Options
+  swapping: boolean
   release: () => void
 }
 
@@ -38,6 +44,9 @@ class EditorSelection {
     this.appliedPosition = position
   }
 }
+
+// Tiptap reports an unmounted editor as destroyed too; only these may never mount a view again.
+const disposedEditors = new WeakSet<Editor>()
 
 class ComposerEditors {
   private editors = new Map<string, OwnedEditor>()
@@ -60,28 +69,71 @@ class ComposerEditors {
   }
 
   get(scope: string, options: Options): OwnedEditor {
-    const existing = this.editors.get(scope)
-    if (existing) {
+    const slotKey = isNativeChatEditDraft(scope) ? scope : MAIN_COMPOSER_SLOT_KEY
+    const existing = this.editors.get(slotKey)
+    if (existing && !disposedEditors.has(existing.editor)) {
       existing.options = options
+      if (existing.scope !== scope) {
+        existing.scope = scope
+        existing.historyPaths = createNativeChatPastedTextHistory(scope)
+        existing.selection = new EditorSelection()
+        const view = mountedEditorView(existing.editor)
+        existing.swapping = true
+        try {
+          if (view && options.content && typeof options.content === 'object') {
+            const nextDoc = existing.editor.schema.nodeFromJSON(options.content)
+            view.updateState(
+              EditorState.create({
+                schema: existing.editor.schema,
+                doc: nextDoc,
+                plugins: existing.editor.state.plugins
+              })
+            )
+          } else {
+            existing.editor.commands.setContent(options.content ?? '', { emitUpdate: false })
+          }
+        } finally {
+          existing.swapping = false
+        }
+      }
       return existing
     }
+    // Something outside the owner destroyed it; a composer that reappears gets a live one.
+    existing?.release()
     const entry: OwnedEditor = {
+      scope,
       options,
+      swapping: false,
       release: () => {},
       historyPaths: createNativeChatPastedTextHistory(scope),
       selection: new EditorSelection(),
       editor: new Editor({
         ...options,
-        onTransaction: (event) => entry.options.onTransaction?.(event, entry.historyPaths),
-        onUpdate: (...args) => entry.options.onUpdate?.(...args),
-        onSelectionUpdate: (...args) => entry.options.onSelectionUpdate?.(...args)
+        // A view exists only while its composer is shown; see NativeChatComposerEditorView.
+        element: null,
+        onTransaction: (event) => {
+          if (!entry.swapping) {
+            entry.options.onTransaction?.(event, entry.historyPaths)
+          }
+        },
+        onUpdate: (...args) => {
+          if (!entry.swapping) {
+            entry.options.onUpdate?.(...args)
+          }
+        },
+        onSelectionUpdate: (...args) => {
+          if (!entry.swapping) {
+            entry.options.onSelectionUpdate?.(...args)
+          }
+        }
       })
     }
-    this.editors.set(scope, entry)
+    entry.editor.on('destroy', () => disposedEditors.add(entry.editor))
+    this.editors.set(slotKey, entry)
     if (isNativeChatEditDraft(scope)) {
       entry.release = subscribeToNativeChatComposerDraft(scope, () => {
         if (!ephemeralDrafts.has(scope)) {
-          this.editors.delete(scope)
+          this.editors.delete(slotKey)
           entry.release()
           entry.editor.destroy()
         }
@@ -93,7 +145,26 @@ class ComposerEditors {
 
 const ComposerEditorOwner = createContext<ComposerEditors | null>(null)
 
-/** The tab owns editors; a hidden or temporarily replaced composer only lends their view DOM. */
+/** Gives the owned editor a view while shown; hidden, it keeps its state but no view or document listeners.
+ *  Render before EditorContent so the view exists when EditorContent adopts it. */
+export function NativeChatComposerEditorView({ editor }: { editor: Editor }): null {
+  useLayoutEffect(() => {
+    // One view per editor: Tiptap would replace a live view without destroying it.
+    if (disposedEditors.has(editor) || !editor.isDestroyed) {
+      return
+    }
+    editor.mount(document.createElement('div'))
+    return () => {
+      // Without its stylesheet handle, unmount skips a whole-page `.tiptap` query and leaves the
+      // shared stylesheet in place; removing and re-adding it would restyle the page each switch.
+      Reflect.set(editor, 'css', null)
+      editor.unmount()
+    }
+  }, [editor])
+  return null
+}
+
+/** The tab owns editors and their state; only a shown composer gives one a view. */
 export function NativeChatComposerEditorOwner({ children }: { children: React.ReactNode }) {
   const [owner] = useState(() => new ComposerEditors())
   useEffect(() => owner.retain(), [owner])

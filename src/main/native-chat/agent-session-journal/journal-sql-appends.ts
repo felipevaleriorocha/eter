@@ -35,7 +35,10 @@ import type { StoppedHistoryDelivery } from '../../../shared/agent-session/lifec
 import type { JournalWriterSettled } from './journal-sql-failure'
 import { restoreJournalSqlFailure } from './journal-sql-failure'
 import { claimJournalAutomaticSubmission } from './journal-sql-automatic-submission'
-import type { JournalAutomaticSelection } from './journal-automatic-submission'
+import type {
+  JournalAutomaticAdmit,
+  JournalAutomaticSelection
+} from './journal-automatic-submission'
 import type { AgentMessageSource } from '../../../shared/agent-session/journal/agent-session-message-source'
 import type { QueuedMessageOwed } from './queued-messages/queued-message-consume-error'
 import type { AgentSessionRewindRecord } from '../../../shared/agent-session/lifecycle/rewind/agent-session-rewind'
@@ -174,9 +177,10 @@ export abstract class SqlJournalAppends {
     input: { clientMessageId: string; fence: number },
     capture: () => JournalAutomaticSelection | Promise<JournalAutomaticSelection>,
     owed: (source: AgentMessageSource) => QueuedMessageOwed,
-    receipt?: JournalOperationReceipt
+    receipt?: JournalOperationReceipt,
+    admit?: JournalAutomaticAdmit
   ) {
-    return claimJournalAutomaticSubmission(this, input, capture, owed, receipt)
+    return claimJournalAutomaticSubmission(this, input, capture, owed, receipt, admit)
   }
 
   resolveDispatch(
@@ -192,15 +196,20 @@ export abstract class SqlJournalAppends {
 
   /** Withdraw held sends and write the Stop atomically; the live turn is the host's answer now. */
   acceptStop(
-    input: { event: Omit<JournalStopEvent, 'at'>; fence: number; liveTurnId: string | null },
+    input: {
+      event: Omit<JournalStopEvent, 'at'>
+      fence: number
+      liveTurnId: string | null
+      coversConnectorFollowUps?: true
+    },
     receipt?: JournalOperationReceipt
   ): Promise<JournalStopAcceptance> {
     return this.answerOf(this.write({ kind: 'stop-accept', ...input }, receipted(receipt)))
   }
 
-  /** Queue ownership is selected in the writer, after every earlier admitted command. */
-  async settleLateDispatch(input: JournalLateDispatchInput): Promise<void> {
-    await this.write({ kind: 'late-dispatch', input })
+  /** Return the physical handover position only when this receipt newly accepts the send. */
+  settleLateDispatch(input: JournalLateDispatchInput): Promise<AgentJournalCursor | undefined> {
+    return this.answerOf(this.write({ kind: 'late-dispatch', input }))
   }
 
   async appendShutdownCut(input: JournalShutdownCutInput): Promise<void> {
