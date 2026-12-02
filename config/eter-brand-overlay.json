@@ -83,20 +83,43 @@
           "to": "  productName: 'Eter',"
         },
         {
-          "from": "    executableName: 'Orca',",
-          "to": "    executableName: 'Eter',"
-        },
-        {
-          "from": "    executableName: 'orca-ide',",
-          "to": "    executableName: 'eter',"
-        },
-        {
           "from": "    owner: 'stablyai',",
           "to": "    owner: 'felipevaleriorocha',"
         },
         {
           "from": "    repo: devChannelRepo ?? 'orca',",
           "to": "    repo: devChannelRepo ?? 'eter',"
+        }
+      ]
+    },
+    {
+      "file": ".github/workflows/pr.yml",
+      "replacements": [
+        {
+          "from": "./opt/Orca/resources/package-type",
+          "to": "./opt/Eter/resources/package-type"
+        }
+      ]
+    },
+    {
+      "file": "resources/linux/packaging/after-install.sh",
+      "replacements": [
+        {
+          "from": "for candidate in /opt/Orca/resources/bin/orca-ide",
+          "to": "for candidate in /opt/Eter/resources/bin/orca-ide /opt/Orca/resources/bin/orca-ide"
+        },
+        {
+          "from": "for dir in /opt/Orca ",
+          "to": "for dir in /opt/Eter /opt/Orca "
+        }
+      ]
+    },
+    {
+      "file": "resources/linux/packaging/after-remove.sh",
+      "replacements": [
+        {
+          "from": "    /opt/Orca/*|/opt/orca-ide/*",
+          "to": "    /opt/Eter/*|/opt/Orca/*|/opt/orca-ide/*"
         }
       ]
     },
