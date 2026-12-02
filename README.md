@@ -7,7 +7,7 @@
 - **Tema Sinestro** (app e terminal) e identidade visual própria, aplicados pelo overlay de marca (`pnpm eter:apply-brand`).
 - **Agent picker** com dicas de cota, sugestão de agente e presets de tier.
 - **Sidebar mais enxuta**.
-- **Camada de política** [`@eter/orchestrator-policy`](src/packages/eter-orchestrator-policy):
+- **Camada de política** `@eter/orchestrator-policy` (`src/packages/eter-orchestrator-policy`):
   - `eter-policy.db`: telemetria e governança em banco próprio, separado do `orchestration.db` do Orca;
   - guards de segurança: contenção de caminhos (incluindo junctions NTFS), verificação não destrutiva de workers read-only, sanitização de variáveis de ambiente por provedor e flags de contenção por CLI;
   - redação de segredos antes de gravar em disco.
