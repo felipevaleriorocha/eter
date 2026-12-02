@@ -89,13 +89,7 @@ function QuotaHintRows({
           ? owned.rateLimits
           : undefined
     const provider = entry.agent === 'claude-agent-teams' ? 'claude' : entry.agent
-    if (
-      !limits ||
-      (provider !== 'claude' &&
-        provider !== 'codex' &&
-        provider !== 'antigravity' &&
-        provider !== 'gemini')
-    ) {
+    if (!limits || (provider !== 'claude' && provider !== 'codex' && provider !== 'antigravity')) {
       return { entry }
     }
     if (provider === 'claude' || provider === 'codex') {
