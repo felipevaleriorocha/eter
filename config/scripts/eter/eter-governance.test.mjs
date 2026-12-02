@@ -56,11 +56,26 @@ function seedUpstreamBrandFiles(root) {
     [
       "const appId = 'com.stablyai.orca'",
       "  productName: 'Orca',",
-      "    executableName: 'Orca',",
-      "    executableName: 'orca-ide',",
       "    owner: 'stablyai',",
       "    repo: devChannelRepo ?? 'orca',"
     ].join('\n')
+  )
+  mkdirSync(join(root, '.github/workflows'), { recursive: true })
+  writeFileSync(
+    join(root, '.github/workflows/pr.yml'),
+    'tar -xOf - ./opt/Orca/resources/package-type\n'
+  )
+  mkdirSync(join(root, 'resources/linux/packaging'), { recursive: true })
+  writeFileSync(
+    join(root, 'resources/linux/packaging/after-install.sh'),
+    [
+      'for candidate in /opt/Orca/resources/bin/orca-ide /opt/orca-ide/resources/bin/orca-ide; do',
+      'for dir in /opt/Orca /opt/orca-ide /opt/orca; do'
+    ].join('\n')
+  )
+  writeFileSync(
+    join(root, 'resources/linux/packaging/after-remove.sh'),
+    '    /opt/Orca/*|/opt/orca-ide/*|/opt/orca/*)\n'
   )
   mkdirSync(join(root, 'src/shared/settings'), { recursive: true })
   writeFileSync(
