@@ -1,32 +1,3 @@
-# Éter
-
-**Éter** é um fork do [Orca](https://github.com/stablyai/orca) focado em **orquestração governada de agentes de código**: um coordenador planeja, workers executam em worktrees isolados e o runtime do Éter impõe orçamento, isolamento e segurança, mesmo quando o coordenador tenta contornar as regras.
-
-### O que o Éter muda em relação ao Orca
-
-- **Tema Sinestro** (app e terminal) e identidade visual própria, aplicados pelo overlay de marca (`pnpm eter:apply-brand`).
-- **Agent picker** com dicas de cota, sugestão de agente e presets de tier.
-- **Sidebar mais enxuta**.
-- **Camada de política** `@eter/orchestrator-policy` (`src/packages/eter-orchestrator-policy`):
-  - `eter-policy.db`: telemetria e governança em banco próprio, separado do `orchestration.db` do Orca;
-  - guards de segurança: contenção de caminhos (incluindo junctions NTFS), verificação não destrutiva de workers read-only, sanitização de variáveis de ambiente por provedor e flags de contenção por CLI;
-  - redação de segredos antes de gravar em disco.
-
-### Relação com o upstream
-
-O Éter é um _thin fork_: quase todo o código novo fica em pastas exclusivas (`src/packages/eter-orchestrator-policy`, `src/main/eter`, …). Alterações no core do Orca são limitadas a uma lista fechada de **no máximo 20 arquivos de costura**, verificada por:
-
-```bash
-pnpm eter:check-seams      # orçamento de costuras no core do Orca
-pnpm eter:test:policy      # testes da camada de política
-```
-
-Para trazer atualizações do Orca: `git fetch upstream` e merge/rebase sobre `upstream/main`.
-
-Tudo abaixo é o README original do Orca.
-
----
-
 <h1 align="center">
   <a href="https://orca.dev"><img src="resources/build/icon.png" alt="Orca" width="64" valign="middle" /></a> Orca
 </h1>

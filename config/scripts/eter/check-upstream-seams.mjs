@@ -40,7 +40,8 @@ const UPSTREAM_BACKPORT_FILES = new Map([
 // Fork-local platform fixes and docs with no Éter logic, kept outside the functional seam budget.
 const PLATFORM_FIX_FILES = new Map([
   ['pnpm-workspace.yaml', 'Windows MAX_PATH: virtualStoreDirMaxLength for native addon builds'],
-  ['README.md', 'Éter fork header above the upstream README']
+  ['README.md', 'Éter README'],
+  ['docs/readme/README.pt-BR.md', 'Éter README (pt-BR)']
 ])
 
 export const CORE_SEAM_ALLOWLIST = new Set([
