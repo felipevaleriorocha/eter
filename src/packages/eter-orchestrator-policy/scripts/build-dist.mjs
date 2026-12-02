@@ -1,10 +1,11 @@
-import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
+import { runProcess } from '@orca/process-host'
 
 const STAGING_PREFIX = '.dist-staging-'
+const COMPILE_TIMEOUT_MS = 120_000
 
 function resolveTscPath(packageDir) {
   const manifestPath = createRequire(join(packageDir, 'package.json')).resolve(
@@ -18,22 +19,20 @@ function resolveTscPath(packageDir) {
   return join(dirname(manifestPath), bin)
 }
 
-export function buildPackageDist(packageDir) {
+export async function buildPackageDist(packageDir) {
   const stagingDir = join(packageDir, `${STAGING_PREFIX}${randomUUID().slice(0, 8)}`)
   const distDir = join(packageDir, 'dist')
   try {
-    const compile = spawnSync(
-      process.execPath,
-      [resolveTscPath(packageDir), '-p', 'tsconfig.json', '--outDir', stagingDir],
-      { cwd: packageDir, encoding: 'utf8', shell: false }
-    )
-    if (compile.error) {
-      throw compile.error
-    }
-    if (compile.status !== 0) {
+    const compile = await runProcess({
+      program: process.execPath,
+      args: [resolveTscPath(packageDir), '-p', 'tsconfig.json', '--outDir', stagingDir],
+      cwd: packageDir,
+      timeoutMs: COMPILE_TIMEOUT_MS
+    })
+    if (compile.code !== 0) {
       const detail = [compile.stdout, compile.stderr].filter(Boolean).join('\n').trim()
       throw new Error(
-        `@eter/orchestrator-policy compilation failed (${compile.status})${detail ? `:\n${detail}` : ''}`
+        `@eter/orchestrator-policy compilation failed (${compile.code})${detail ? `:\n${detail}` : ''}`
       )
     }
     if (existsSync(distDir)) {
@@ -48,5 +47,5 @@ export function buildPackageDist(packageDir) {
 
 if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   const packageDir = resolve(process.argv[2] ?? dirname(import.meta.dirname))
-  buildPackageDist(packageDir)
+  await buildPackageDist(packageDir)
 }

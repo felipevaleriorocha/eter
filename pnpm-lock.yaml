@@ -760,6 +760,10 @@ importers:
         version: 8.9.2
 
   src/packages/eter-orchestrator-policy:
+    dependencies:
+      '@orca/process-host':
+        specifier: workspace:*
+        version: link:../process-host
     devDependencies:
       '@types/node':
         specifier: ^24.19.2

@@ -1,5 +1,5 @@
-import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { runProcessSync } from '@orca/process-host'
 import { readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 
@@ -80,16 +80,18 @@ const DEFAULT_FS: ReadOnlyGuardFs = {
 }
 
 function createDefaultGitRunner(gitBinary: string): GitCommandRunner {
-  return (args, cwd) =>
-    execFileSync(gitBinary, [...args], {
+  return (args, cwd) => {
+    const result = runProcessSync({
+      program: gitBinary,
+      args,
       cwd,
-      encoding: 'utf8',
-      shell: false,
-      // Why: an unborn HEAD makes rev-parse print "fatal" to stderr; callers handle the failure.
-      stdio: ['ignore', 'pipe', 'pipe'],
-      windowsHide: true,
-      maxBuffer: MAX_GIT_OUTPUT_BYTES
+      maxOutputBytes: MAX_GIT_OUTPUT_BYTES
     })
+    if (result.code !== 0) {
+      throw new Error(`git ${args[0] ?? ''} exited with ${result.code}: ${result.stderr.trim()}`)
+    }
+    return result.stdout
+  }
 }
 
 function runReadOnlyGit(runner: GitCommandRunner, args: readonly string[], cwd: string): string {

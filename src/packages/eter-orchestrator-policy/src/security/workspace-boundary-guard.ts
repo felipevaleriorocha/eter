@@ -115,8 +115,10 @@ function canonicalizeNoDotDot(targetPath: string, ctx: ResolveCtx, hops = 0): Ca
       const joined = ctx.pathApi.join(base, ...tail)
       return { ok: true, value: normalizeCanonical(joined, ctx.platform) }
     } catch (error) {
-      const errObj = error && typeof error === 'object' ? (error as { code?: unknown }) : null
-      const code = typeof errObj?.code === 'string' ? errObj.code : null
+      const code =
+        error instanceof Error && 'code' in error && typeof error.code === 'string'
+          ? error.code
+          : null
       if (code === 'ELOOP') {
         return { ok: false, reason: 'escape_via_link', detail: 'Circular symbolic link' }
       }

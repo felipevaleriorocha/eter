@@ -35,9 +35,7 @@ function createStubFs(
     statSync: (filePath) => {
       const hit = normalized.get(path.resolve(filePath))
       if (hit === undefined) {
-        const error = new Error('ENOENT') as NodeJS.ErrnoException
-        error.code = 'ENOENT'
-        throw error
+        throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' })
       }
       return {
         isFile: () => true,
@@ -48,9 +46,7 @@ function createStubFs(
     readFileSync: (filePath) => {
       const hit = normalized.get(path.resolve(filePath))
       if (hit === undefined) {
-        const error = new Error('ENOENT') as NodeJS.ErrnoException
-        error.code = 'ENOENT'
-        throw error
+        throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' })
       }
       return Buffer.from(hit.content, 'utf8')
     }

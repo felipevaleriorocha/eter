@@ -18,9 +18,7 @@ function makeTempDir(prefix: string): string {
 }
 
 function makeErrno(code: string): NodeJS.ErrnoException {
-  const error = new Error(`Stub fs error: ${code}`) as NodeJS.ErrnoException
-  error.code = code
-  return error
+  return Object.assign(new Error(`Stub fs error: ${code}`), { code })
 }
 
 function createWinStubFs(entries: Record<string, string>): WorkspaceBoundaryFs {
