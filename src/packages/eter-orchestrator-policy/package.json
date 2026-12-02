@@ -24,6 +24,16 @@
       "orca-source": "./src/security/index.ts",
       "types": "./dist/security/index.d.ts",
       "default": "./dist/security/index.js"
+    },
+    "./admission": {
+      "orca-source": "./src/admission/index.ts",
+      "types": "./dist/admission/index.d.ts",
+      "default": "./dist/admission/index.js"
+    },
+    "./budget": {
+      "orca-source": "./src/budget/index.ts",
+      "types": "./dist/budget/index.d.ts",
+      "default": "./dist/budget/index.js"
     }
   },
   "scripts": {
