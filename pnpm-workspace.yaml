@@ -10,6 +10,9 @@ packages:
 minimumReleaseAge: 4320
 shamefullyHoist: true
 
+# Why: Windows MAX_PATH; long .pnpm folder names broke native addon builds (MSBuild .tlog paths).
+virtualStoreDirMaxLength: 40
+
 # Enables pnpm's global virtual store outside CI; under config/ because the repo root only admits
 # allowlisted entries.
 pnpmfile: config/pnpmfile.cjs
